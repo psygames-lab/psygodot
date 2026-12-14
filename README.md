@@ -1,4 +1,4 @@
-<img align="right" src="https://raw.githubusercontent.com/psygames-lab/.github/main/profile/assets/psygodot.png" width="96" height="96" alt="PsyGodot">
+<img align="right" src="https://raw.githubusercontent.com/psygames-lab/.github/main/profile/assets/marks/psygodot.png" width="96" height="96" alt="PsyGodot">
 
 # PsyGodot
 
