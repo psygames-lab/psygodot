@@ -2,7 +2,7 @@
 
 # PsyGodot
 
-[English](README.md) · [PsyGames Lab](https://github.com/psygames-lab/.github/blob/main/profile/README.zh-CN.md)
+[English](README.md) · [PsyGames Lab](https://github.com/psygames-lab/.github/blob/main/profile/README.zh-CN.md) · [系统架构](https://github.com/psygames-lab/.github/blob/main/profile/README.zh-CN.md#系统架构) · [设备通信时序](https://github.com/psygames-lab/psybridge/blob/main/README.zh-CN.md#服务架构)
 
 将 `addons/psygodot/` 下的 GDScript 放到项目同名目录。运行时不依赖 Python、设备驱动和分析工具。以下 Godot 4.6.2 纯行为示例可直接粘贴到一个 Node 脚本。
 
