@@ -35,15 +35,13 @@ If a producer buffer fills, capture returns an empty dictionary and increments a
 | `sample_reserve` | `256` | Space withheld from optional frame samples |
 | `capture_input` | `false` | Observe raw Godot input without consuming it |
 | `capture_input_actions` | `false` | Also record mapped actions when raw capture is on |
-| `marker_config` | `{}` | Generated catalog identity, event selectors and optional mock marker codes |
+| `marker_config` | `{}` | Generated catalog identity, event selectors and study marker codes |
 
 Frame sampling requires `register_frame_sampler(callable, interval)`; the interval is measured in physics frames. Return a small JSON-compatible dictionary. Use `unregister_frame_sampler()` to stop. Sampling and raw input should be enabled only when required by the study.
 
-Episodes and probes are optional, single active scopes. Pair their start/end calls explicitly before session closure. Markers are software links only: `log_event_with_marker` records a mock marker at the source event timestamp when its type, tag and configured payload conditions match. The runtime prepares these conditions from generated `marker_config` at session start; ordinary `log_event` does not match marker rules. No HED information is present in that configuration. See [event catalog](analysis/EVENT_CATALOG.md).
+Episodes and probes are optional, single active scopes. Pair their start/end calls explicitly before session closure. Use `start_lab` for equipment sessions. The SDK connects to PsyBridge via WebSocket. Explicit `log_event_with_marker` selects a study code and requests transport only after the source event has been admitted. In a standalone session the same helper stores a local mock row. Ordinary `log_event` bypasses marker rules. See [event catalog](analysis/EVENT_CATALOG.md).
 
-Physical EEG trigger sending is not implemented. The [trigger design](docs/eeg_triggers.md)
-separates future device transport from disk writing and distinguishes source,
-request, driver-call and EEG-observed timing. Offline HED export never sends triggers.
+The SDK queues request, result and clock observations for its writer. The Bridge owns driver access, OBS recording and its own audit trail. Check both sides with [PsySpec](../psyspec/README.md). A [driver result](docs/eeg_triggers.md) does not establish physical onset.
 
 ## Timing and integrity
 

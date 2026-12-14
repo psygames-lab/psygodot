@@ -3,6 +3,7 @@ config_version=5
 
 [application]
 config/name="PsyGodot"
+run/main_scene="res://calibration/calibration.tscn"
 config/features=PackedStringArray("4.6")
 
 [rendering]

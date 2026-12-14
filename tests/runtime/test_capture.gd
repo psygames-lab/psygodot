@@ -69,6 +69,21 @@ func run() -> void:
 		check(int(rows[index]["payload"]["index"]) == index - 1, "events retain producer order")
 	runtime.free()
 
+	# Missing frame data must not turn a failed callback into a complete session.
+	runtime = Runtime.new()
+	root.add_child(runtime)
+	var sampled: Dictionary = runtime.start_session({"output_dir": "user://capture_tests"})
+	runtime.register_frame_sampler(func(): return null)
+	runtime._physics_process(0.0)
+	runtime.register_frame_sampler(func(): return {"x": 2})
+	runtime._physics_process(0.0)
+	runtime.end_session()
+	runtime.shutdown()
+	manifest = JSON.parse_string(FileAccess.get_file_as_string(sampled["manifest_path"]))
+	check(not manifest.recording.complete and manifest.recording.dropped_samples == 1, "invalid sample counted")
+	check(read_rows(sampled.raw_events_path)[1].payload.get("x") == 2, "subsequent sample retained")
+	runtime.free()
+
 	# Without yielding/pumping, force a known producer queue saturation.
 	runtime = Runtime.new()
 	root.add_child(runtime)
@@ -94,6 +109,8 @@ func run() -> void:
 	blocker.close()
 	runtime = Runtime.new()
 	root.add_child(runtime)
+	var denied = await runtime.start_lab({"output_dir": blocked_path})
+	check(denied.is_empty() and runtime.capture_error == "output_open_failed", "storage error before pairing")
 	runtime.start_session({"output_dir": blocked_path})
 	runtime.log_event("game", "write_failure", {})
 	runtime.shutdown()

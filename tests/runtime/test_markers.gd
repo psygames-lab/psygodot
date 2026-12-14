@@ -41,6 +41,14 @@ func run() -> void:
 	triggers.configure({})
 	check(triggers.marker_for(event("response", {"source": "manual"})).is_empty(), "empty configuration resets all rules")
 
+	var invalid := marker_config()
+	invalid.rules[0].code = 241
+	check(triggers.configure(invalid, true) == "reserved_code", "pulse codes reserved")
+	invalid.rules[0].code = 17.5
+	check(triggers.configure(invalid) == "invalid_code", "do not truncate")
+	invalid = marker_config()
+	invalid.rules.append(invalid.rules[0])
+	check(triggers.configure(invalid) == "ambiguous_rules", "reject overlaps before use")
 	var runtime = Runtime.new()
 	root.add_child(runtime)
 	check(runtime.start_session({"game_name": "other", "marker_config": marker_config()}).is_empty(), "wrong-game marker configuration rejects session")
