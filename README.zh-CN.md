@@ -30,6 +30,10 @@ func _ready():
     print(ProjectSettings.globalize_path(context.output_dir))
 ```
 
+## 状态与输入回放
+
+游戏提供 `capture_state()` 和 `apply_state(state)`。只记录状态可以用原有采样器。用 `record_input` 记录按键、指针或手柄，输入面板跟随状态时间轴。若还需要输入模拟，按 [PsySpec](https://github.com/psygames-lab/psyspec/blob/main/REPLAY.md) 保存初始条件和版本，每个固定步用 `record_step` 同时写入有序输入和步后状态，替代原采样器。模拟需要隔离的重置和更新回调。逐步核对失败时保留原始状态回放。见[接入示例](README.md#state-and-input-replay)。
+
 ## 设备实验
 
 1. 按 [PsyBridge 说明](https://github.com/psygames-lab/psybridge/blob/main/README.zh-CN.md) 运行服务。先选 mock。打开本仓库的 `project.godot`，F5 后粘贴配对码，点击「Send 2 anchors and 5 check pulses」。屏幕中心将出现色块并播放短音。首尾两次及五个检查点各发一个码。完成后选择「Open session folder」，比较该目录与 Bridge 输出的同名目录。

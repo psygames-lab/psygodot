@@ -23,26 +23,28 @@ func connect_lab(tree: SceneTree, context: Dictionary, config: Dictionary, logge
 	if socket.connect_to_url(url) != OK:
 		fail("connect_failed")
 		return
-	await _wait(tree, "connected")
+	await _wait(tree, "connected", 3500)
 	if error:
 		return
 	_send("hello", {"token": config.get("token", OS.get_environment("PSY_TOKEN")), "clock_id": CLOCK, "sdk": "psygodot", "sdk_version": "0.1.0"})
-	await _wait(tree, "paired")
+	await _wait(tree, "paired", 3500)
 	if error:
 		return
 	_send("session.open", {"driver": driver, "record": config.get("record", false), "catalog": context.metadata.get("event_catalog")})
-	await _wait(tree, "active")
+	await _wait(tree, "active", 30000 if driver == "lsl" else 12000)
 	if not error:
 		ping()
 
-func _wait(tree: SceneTree, target: String) -> void:
-	var deadline := Time.get_ticks_msec() + 30000
+func _wait(tree: SceneTree, target: String, timeout_ms := 30000) -> void:
+	var deadline := Time.get_ticks_msec() + timeout_ms
 	while not error and phase != target:
 		poll()
-		if Time.get_ticks_msec() > deadline:
-			fail("timeout")
-		if not error and phase != target:
-			await tree.process_frame
+		if error or phase == target:
+			return
+		if Time.get_ticks_msec() >= deadline:
+			fail("connect_failed" if target == "connected" else "timeout")
+			return
+		await tree.process_frame
 
 func _send(kind: String, body: Dictionary) -> Dictionary:
 	_sequence += 1

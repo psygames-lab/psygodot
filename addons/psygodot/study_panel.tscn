@@ -1,0 +1,196 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/psygodot/study_panel.gd" id="1"]
+[ext_resource type="Script" path="res://addons/psygodot/study_markers.gd" id="2"]
+
+[node name="StudyPanel" type="VBoxContainer"]
+custom_minimum_size = Vector2(460, 0)
+theme_override_constants/separation = 5
+script = ExtResource("1")
+
+[node name="Brand" type="Label" parent="."]
+theme_override_font_sizes/font_size = 13
+text = "PSYGAMES LAB     /     GODOT"
+
+[node name="Title" type="Label" parent="."]
+theme_override_font_sizes/font_size = 28
+text = "Study tools"
+
+[node name="Tabs" type="TabBar" parent="."]
+custom_minimum_size = Vector2(0, 40)
+tab_alignment = 1
+theme_override_font_sizes/font_size = 16
+
+[node name="ParticipantLabel" type="Label" parent="."]
+text = "Sub ID"
+
+[node name="Participant" type="LineEdit" parent="."]
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "Enter a study code to log behavior"
+max_length = 64
+
+[node name="Logging" type="CheckButton" parent="."]
+text = "Gameplay log"
+
+[node name="OBS" type="CheckButton" parent="."]
+text = "Video via OBS"
+
+[node name="ModeLabel" type="Label" parent="."]
+text = "Marker output (optional)"
+
+[node name="Mode" type="OptionButton" parent="."]
+custom_minimum_size = Vector2(0, 40)
+
+[node name="SerialPort" type="LineEdit" parent="."]
+visible = false
+placeholder_text = "Serial port (e.g. COM3)"
+custom_minimum_size = Vector2(0, 34)
+
+[node name="Blocks" type="CheckButton" parent="."]
+text = "Start a new block after each pause"
+
+[node name="Lab" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 5
+
+[node name="Status" type="Label" parent="Lab"]
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Lab"]
+theme_override_constants/separation = 8
+
+[node name="Check" type="Button" parent="Lab/Actions"]
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+text = "Recheck"
+
+[node name="Advanced" type="Button" parent="Lab/Actions"]
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Advanced"
+
+[node name="LogOnly" type="Button" parent="Lab/Actions"]
+custom_minimum_size = Vector2(130, 36)
+text = "Behavior only"
+
+[node name="Access" type="HBoxContainer" parent="Lab"]
+visible = false
+
+[node name="External" type="CheckButton" parent="Lab/Access"]
+size_flags_horizontal = 3
+text = "Use external PsyBridge"
+
+[node name="Port" type="LineEdit" parent="Lab/Access"]
+custom_minimum_size = Vector2(120, 32)
+text = "18761"
+max_length = 5
+placeholder_text = "Local port"
+tooltip_text = "PsyBridge port on 127.0.0.1"
+
+[node name="Token" type="LineEdit" parent="Lab"]
+visible = false
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+placeholder_text = "External PsyBridge access key"
+secret = true
+
+[node name="Hint" type="Label" parent="."]
+theme_override_font_sizes/font_size = 14
+text = "Apply settings before playing."
+
+[node name="Recordings" type="Label" parent="."]
+text = "Session history"
+
+[node name="History" type="OptionButton" parent="."]
+custom_minimum_size = Vector2(0, 36)
+fit_to_longest_item = false
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Tools" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 10
+
+[node name="Replay" type="Button" parent="Tools"]
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+text = "Replay"
+
+[node name="Log" type="Button" parent="Tools"]
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+text = "View log"
+
+[node name="Folder" type="Button" parent="Tools"]
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+text = "Open files"
+
+[node name="Video" type="Button" parent="Tools"]
+visible = false
+custom_minimum_size = Vector2(0, 36)
+text = "Video folder"
+
+[node name="Browse" type="Button" parent="Tools"]
+custom_minimum_size = Vector2(0, 36)
+text = "Browse…"
+
+[node name="Location" type="Label" parent="."]
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 14
+
+[node name="Markers" type="VBoxContainer" parent="."]
+visible = false
+theme_override_constants/separation = 10
+script = ExtResource("2")
+
+[node name="Heading" type="HBoxContainer" parent="Markers"]
+
+[node name="Title" type="Label" parent="Markers/Heading"]
+size_flags_horizontal = 3
+text = "Marker mapping"
+theme_override_font_sizes/font_size = 20
+
+[node name="Reset" type="Button" parent="Markers/Heading"]
+text = "Restore defaults"
+
+[node name="Grid" type="GridContainer" parent="Markers"]
+columns = 4
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+
+[node name="Reserved" type="Label" parent="Markers"]
+text = "Sync pulses     241 Start     242 End     243 Check"
+theme_override_font_sizes/font_size = 15
+
+[node name="Divider" type="HSeparator" parent="Markers"]
+
+[node name="Driver" type="Label" parent="Markers"]
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="Test" type="HBoxContainer" parent="Markers"]
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Markers/Test"]
+text = "Test code"
+
+[node name="Code" type="LineEdit" parent="Markers/Test"]
+custom_minimum_size = Vector2(74, 38)
+alignment = 1
+text = "243"
+max_length = 3
+
+[node name="Send" type="Button" parent="Markers/Test"]
+size_flags_horizontal = 3
+text = "Send test marker"
+
+[node name="Result" type="Label" parent="Markers"]
+custom_minimum_size = Vector2(0, 40)
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 15
+
+[node name="Apply" type="Button" parent="."]
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 18
+text = "Done"

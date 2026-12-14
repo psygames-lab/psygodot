@@ -31,6 +31,7 @@ var _block := 0
 var _in_block := false
 var _in_break := false
 var _finishing := false
+var _cancel_start := false
 
 func begin_block() -> void:
 	if not session_active or _finishing or _in_block:
@@ -51,10 +52,17 @@ func end_block(rest := false) -> void:
 		_in_break = true
 		log_event("block", "break_start", {"after_block": _block})
 
+## Call while awaiting start_lab. An active device session needs a normal close.
+func cancel_lab_start() -> void:
+	_cancel_start = true
+	if bridge != null and bridge.phase in ["connecting", "connected", "paired"]:
+		bridge.fail("cancelled")
+
 ## Use this entry point only for a lab session. Pure behavior needs no server.
 func start_lab(config: Dictionary, equipment: Dictionary = {}) -> Dictionary:
 	if session_active or bridge != null:
 		return {}
+	_cancel_start = false
 	var settings := config.duplicate(true)
 	settings.get_or_add("metadata", {})["equipment"] = {"driver": equipment.get("driver", "mock"), "record": equipment.get("record", false), "protocol": "0.1", "pulses": equipment.get("pulses", false) or equipment.get("record", false)}
 	var context := start_session(settings)
@@ -65,19 +73,29 @@ func start_lab(config: Dictionary, equipment: Dictionary = {}) -> Dictionary:
 		capture_error = "output_open_failed"
 		_close_events("open_failed")
 		return {}
+	if _cancel_start:
+		capture_error = "cancelled"
+		_close_events("cancelled")
+		return {}
 	bridge = preload("res://addons/psygodot/bridge_client.gd").new()
 	await bridge.connect_lab(get_tree(), context, equipment, logger)
 	if bridge.error:
 		capture_error = bridge.error
-		_close_events("open_failed")
+		_close_events("cancelled" if _cancel_start else "open_failed")
 		return {}
-	if equipment.get("record", false) or equipment.get("pulses", false):
+	if equipment.get("record", false):
+		var ready_at := Time.get_ticks_msec() + 3500
+		while session_active and not _cancel_start and Time.get_ticks_msec() < ready_at:
+			await get_tree().process_frame
+	if session_active and not _cancel_start and (equipment.get("record", false) or equipment.get("pulses", false)):
 		_pulse = preload("res://addons/psygodot/obs_capture.gd").new()
 		add_child(_pulse)
-		if equipment.get("record", false):
-			await get_tree().create_timer(3.5).timeout
-		if session_active:
-			await sync_pulse("start")
+		await sync_pulse("start")
+	if session_active and _cancel_start:
+		await end_session("cancelled")
+		if not capture_error:
+			capture_error = "cancelled"
+		return {}
 	if session_active:
 		set_process_input(capture_input or capture_input_actions)
 	return context if session_active else {}
@@ -101,6 +119,8 @@ func _present_pulse(label: String) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_writer_error = logger.initialize()
+	get_window().focus_exited.connect(_reset_inputs)
+	Input.joy_connection_changed.connect(_joy_changed)
 	set_process_input(false)
 	set_physics_process(false)
 
@@ -244,6 +264,17 @@ func log_event_with_marker(event_type: String, event_tag: String, payload: Dicti
 		log_event("marker", "marker_sent", {"marker": marker}, source["timestamp_usec"])
 	return source
 
+# Call after each fixed game update. The ordered batch includes short taps between samples.
+func record_step(tick: int, actions: Array, state: Dictionary) -> void:
+	var stamp := Time.get_ticks_usec()
+	log_event("input", "input_step", {"tick": tick, "actions": actions}, stamp)
+	var sample := state.duplicate()
+	sample.tick = tick
+	log_event("frame", "frame_sample", sample, stamp)
+
+func record_input(device: String, control: String, value: float) -> void:
+	log_event("input", "input_raw", {"device": device, "control": control, "value": value})
+
 func register_frame_sampler(sampler: Callable, interval: int = 1) -> void:
 	frame_sampler = sampler
 	frame_sample_interval = maxi(1, interval)
@@ -277,7 +308,18 @@ func _physics_process(_delta: float) -> void:
 		else:
 			logger.reject_sample()
 
+func _reset_inputs() -> void:
+	if capture_input and is_processing_input():
+		log_event("input", "input_reset", {})
+
+func _joy_changed(device: int, connected: bool) -> void:
+	if not connected and capture_input and is_processing_input():
+		log_event("input", "input_reset", {"device": "gamepad:%d" % device})
+
 func _input(event: InputEvent) -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
 	var timestamp := Time.get_ticks_usec()
 	if capture_input:
 		log_event("input", "input_raw", _input_event_payload(event), timestamp)
@@ -291,7 +333,7 @@ func _input(event: InputEvent) -> void:
 func _input_event_payload(event: InputEvent) -> Dictionary:
 	var payload := {"class": event.get_class(), "device": event.device}
 	if event is InputEventKey:
-		payload.merge({"keycode": event.keycode, "physical_keycode": event.physical_keycode, "pressed": event.pressed, "echo": event.echo})
+		payload.merge({"keycode": event.keycode, "physical_keycode": event.physical_keycode, "location": event.location, "pressed": event.pressed, "echo": event.echo})
 	elif event is InputEventMouseButton:
 		payload.merge({"button_index": event.button_index, "pressed": event.pressed, "x": event.position.x, "y": event.position.y})
 	elif event is InputEventMouseMotion:

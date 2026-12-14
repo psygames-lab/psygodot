@@ -10,6 +10,8 @@
 
 Record behavior in Godot 4.6.2 using GDScript. Copy the scripts from `addons/psygodot/` into the same path in your project. Behavioral capture runs without Python or external devices.
 
+For game integration, follow the [Study Tools design guide](https://github.com/psygames-lab/psyspec/blob/main/STUDY_TOOLS.md). It covers menu behavior, session boundaries and shared marker semantics. See [Study Tools for Godot](STUDY_TOOLS.md) for the controller, optional panel and session API.
+
 ## Record a session
 
 Attach this script to a Node and run the scene.
@@ -34,11 +36,44 @@ func _ready():
     print(ProjectSettings.globalize_path(context.output_dir))
 ```
 
+## State and input replay
+
+Use `lab.register_frame_sampler(game.capture_state)` to record states. Use `lab.record_input("keyboard:0", "Left", 1)` for a gameplay control and zero for release. For native keyboard, pointer and controller events set `capture_input` in the session config. Keep capture scoped to the game.
+
+For simulation, set `build_version` and [metadata.replay](https://github.com/psygames-lab/psyspec/blob/main/REPLAY.md) at startup. Replace the sampler with `lab.record_step(tick, actions, game.capture_state())` after each fixed update. Start at 1. Include empty batches. The game defines the action format and decides which fields to capture.
+
+```gdscript
+var replay = preload("res://addons/psygodot/replay.gd").new()
+
+func show_replay(raw_path, game):
+    replay.apply_state = game.apply_state
+    var error = replay.load_file(raw_path)
+    if error:
+        push_error(error)
+        return
+    var overlay = preload("res://addons/psygodot/input_overlay.gd").new()
+    overlay.bind(replay)
+    add_child(overlay)
+    var bar = preload("res://addons/psygodot/replay_controls.gd").new(replay)
+    bar.position.y = overlay.custom_minimum_size.y + 8
+    add_child(bar)
+```
+
+The 560 px overlay shows a compact 78-key keyboard with inverted-T arrows, a mouse and a controller. It shows the devices recorded during a session and highlights the active controls. The bar advances the clock. For a custom UI call `advance(delta)` yourself and use `play()`, `pause()`, `speed`, `seek(usec)`, `seek_row(index)` and `step(±1)`. Set `interpolate_fields` to selected continuous top-level fields only. Read `state` and `controls` on `changed`. An empty state means there is no earlier sample.
+
+To simulate, pass two callbacks to `replay.simulate(reset, update)`. Reset a separate game with `reset(profile, build)` and return its starting state or null for an incompatible build. Return the new state from `update(actions, delta_seconds, tick)`. The SDK verifies all samples before displaying the result. An empty error string means success. Failure keeps recorded playback available. Call `use_recorded()` to switch back. The game must keep simulation free of external effects.
+
+Run `godot --headless --path . --script res://tests/runtime/test_replay.gd` with PsySpec checked out at `../psyspec`.
+
 ## Calibration
 
 Start [PsyBridge](https://github.com/psygames-lab/psybridge) with the default `mock` driver. Open this repository's `project.godot`, press **F5**, enter the pairing code and select **Send 2 anchors and 5 check pulses**.
 
 A colored bar and a tone accompany each pulse. Select **Open session folder** and compare the session with the matching Bridge folder using [PsySpec](https://github.com/psygames-lab/psyspec#check-a-session). Expect `241`, five `243` markers and `242`. Check physical onset and EEG receipt independently.
+
+## Automatic desktop pairing
+
+The optional `addons/psygodot/managed_bridge.gd` starts a private local PsyBridge process. Install PsyBridge into the Python environment passed to `start(tree, python, output, driver, video, serial_port)`. Await the result. On an empty error string, use the launcher's `port` and `token` fields in your equipment settings. Keep the object alive, then call `stop()` after ending the session or on shutdown. Never print or persist the key. For an external service, use its configured port and key instead.
 
 ## Send markers from your task
 
