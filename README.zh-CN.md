@@ -1,3 +1,5 @@
+<img align="right" src="https://raw.githubusercontent.com/psygames-lab/.github/main/profile/assets/psygodot.png" width="96" height="96" alt="PsyGodot">
+
 # PsyGodot
 
 [English](README.md) · [PsyGames Lab](https://github.com/psygames-lab/.github/blob/main/profile/README.zh-CN.md)
