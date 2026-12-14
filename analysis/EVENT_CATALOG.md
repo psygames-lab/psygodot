@@ -16,11 +16,11 @@ catalog and regenerated files together.
 
 ## Generate and check
 
-From a game directory next to the PsyGodot repository:
+From a game directory under `godotgames/games/`, with `godotgames` and `psygodot` side by side:
 
 ```powershell
-python ../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed
-python ../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed --check
+python ../../../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed
+python ../../../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed --check
 ```
 
 Generation needs only Python's standard library. `--check` does not write files;

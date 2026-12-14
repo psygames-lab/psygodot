@@ -1,7 +1,0 @@
-{
-  "runner_conditions": [
-    {"segment": "early", "speed_min": 15.0, "speed_max": 20.0, "hazard_density": "low"},
-    {"segment": "middle", "speed_min": 20.0, "speed_max": 26.0, "hazard_density": "medium"},
-    {"segment": "late", "speed_min": 26.0, "speed_max": 31.0, "hazard_density": "high"}
-  ]
-}
