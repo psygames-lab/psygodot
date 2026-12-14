@@ -1,11 +1,12 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/psygames-lab/.github/main/profile/assets/marks/dark/psygodot.png">
-  <img align="right" src="https://raw.githubusercontent.com/psygames-lab/.github/main/profile/assets/marks/psygodot.png?v=2" width="96" height="96" alt="PsyGodot">
-</picture>
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/psygames-lab/.github/main/profile/assets/marks/dark/psygodot.png">
+    <img align="absmiddle" src="https://raw.githubusercontent.com/psygames-lab/.github/main/profile/assets/marks/psygodot.png?v=2" width="56" height="56" alt="">
+  </picture>
+  PsyGodot
+</h1>
 
-# PsyGodot
-
-[简体中文](README.zh-CN.md) · [PsyGames Lab](https://github.com/psygames-lab) · [Architecture](https://github.com/psygames-lab/.github/blob/main/profile/README.md#architecture) · [Device session diagram](https://github.com/psygames-lab/psybridge#how-a-session-works)
+[简体中文](README.zh-CN.md) · [Website](https://psygames-lab.github.io/) · [PsyGames Lab](https://github.com/psygames-lab) · [Architecture](https://github.com/psygames-lab/.github/blob/main/profile/README.md#architecture) · [Device session diagram](https://github.com/psygames-lab/psybridge#how-a-session-works)
 
 Record behavior in Godot 4.6.2 using GDScript. Copy the scripts from `addons/psygodot/` into the same path in your project. Behavioral capture runs without Python or external devices.
 
