@@ -15,6 +15,7 @@ var external := false
 var serial_port := ""
 var python_path := ""
 var _settings := {}
+var _game_name := ""
 
 static func common_rules() -> Array:
 	var rules := []
@@ -78,8 +79,12 @@ func configure(log_enabled: bool, driver: String, video: bool, serial := "", acc
 func equipment() -> Dictionary:
 	var settings := _settings.duplicate()
 	if not external and not settings.is_empty():
+		settings.automatic = true
 		settings.token = managed.token
 		settings.port = managed.port
+		if managed.shared:
+			settings.desktop_output = managed.folder
+			settings.game = _game_name
 	return settings
 
 func validation_error() -> String:
@@ -138,6 +143,7 @@ func check_devices(tree: SceneTree, game_name: String, output: String, code := 0
 	verified = false
 	var probe := DeviceCheck.new()
 	probe.game_name = game_name
+	_game_name = game_name
 	var folder := output.path_join("bridge")
 	if not external and settings.record and not _writable(folder):
 		issue = "Cannot write video here. Choose a writable output folder."

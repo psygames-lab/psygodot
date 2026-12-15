@@ -157,7 +157,7 @@ func _mode_changed(index: int) -> void:
 	$Blocks.disabled = not enabled
 	var needs_bridge: bool = enabled and (index > 0 or $OBS.button_pressed)
 	$Lab.visible = $Tabs.current_tab == 0 and needs_bridge
-	$SerialPort.visible = $Lab.visible and index == 3 and not external()
+	$SerialPort.visible = $Lab.visible and index == 3 and not external() and controller.managed.desktop().is_empty()
 	$Markers/Test/Send.disabled = not enabled or index <= 0
 	$Markers/Driver.text = "Select a marker output in Study to run a test." if $Markers/Test/Send.disabled else "Test output   ·   " + $Mode.get_item_text(index)
 	$Markers/Result.text = ""

@@ -1,13 +1,29 @@
 extends RefCounted
-## One private PsyBridge child. The launcher's pipe carries the port and temporary key.
+## Borrow the user's Desktop service, or own a private process for standalone play.
+var shared := false
+var folder := ""
 var _child := {}
 var port := 0
 var token := ""
 
+func desktop() -> Dictionary:
+	if OS.get_name() != "Windows":
+		return {}
+	var file := OS.get_environment("LOCALAPPDATA").path_join("PsyBridge/desktop.json")
+	if FileAccess.file_exists(file):
+		var info = JSON.parse_string(FileAccess.get_file_as_string(file))
+		if info is Dictionary and info.has_all(["port", "token"]):
+			return info
+	return {}
+
 func running() -> bool:
+	if shared:
+		return desktop().get("token") == token
 	return not _child.is_empty() and OS.is_process_running(_child.pid)
 
 func stop() -> void:
+	shared = false
+	folder = ""
 	if not _child.is_empty():
 		if running():
 			_child.stdio.store_line("stop")
@@ -20,6 +36,22 @@ func stop() -> void:
 
 func start(tree: SceneTree, python: String, output: String, driver: String, video: bool, serial_port: String) -> String:
 	stop()
+	var info := desktop()
+	if not info.is_empty():
+		# A desktop process is not our child. Check the listener in case it exited uncleanly.
+		var peer := WebSocketPeer.new()
+		if peer.connect_to_url("ws://127.0.0.1:%d/v1" % int(info.port)) == OK:
+			var until := Time.get_ticks_msec() + 1200
+			while peer.get_ready_state() == WebSocketPeer.STATE_CONNECTING and Time.get_ticks_msec() < until:
+				peer.poll()
+				await tree.process_frame
+			if peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				peer.close()
+				shared = true
+				port = int(info.port)
+				token = info.token
+				folder = output
+				return ""
 	var args := PackedStringArray()
 	var program := python
 	var bundled := OS.has_feature("psybridge_bundle")

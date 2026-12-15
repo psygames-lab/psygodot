@@ -22,8 +22,8 @@ func check(tree: SceneTree, settings: Dictionary) -> String:
 			break
 		if not sent and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 			var hello := {"v": "0.1", "type": "hello", "session_id": sid, "request_id": "check",
-				"body": {"clock_id": "godot_ticks", "token": settings.token, "sdk": "psygodot", "sdk_version": "0.1.0",
-					"check": {"driver": settings.driver, "record": settings.record}}}
+				"body": BridgeClient.hello(settings)}
+			hello.body.check = {"driver": settings.driver, "record": settings.record}
 			socket.send_text(JSON.stringify(hello))
 			sent = true
 			deadline = Time.get_ticks_msec() + (16000 if settings.record else 7500)
@@ -40,10 +40,13 @@ func check(tree: SceneTree, settings: Dictionary) -> String:
 			var status: String = capabilities.get("check", "unknown")
 			if status != "ready":
 				return {
+					"busy": "Another game is using PsyBridge.",
 					"obs_dependency_missing": "PsyBridge needs video support. Install psybridge[obs].",
 					"obs_unreachable": "Install OBS Studio from obsproject.com or start it. Enable WebSocket and click Recheck.",
 					"obs_unavailable": "OBS unavailable. Check OBS WebSocket and password.",
-					"obs_busy": "OBS is already recording.",
+					"obs_busy": "Finish active OBS outputs and exit Studio Mode.",
+					"obs_audio": "Mute desktop and mic audio in OBS. Game audio is captured separately.",
+					"window_missing": "Keep one visible game window open. Run outside the embedded editor.",
 					"serial_missing": "Serial port not found.",
 					"driver_unavailable": "Driver unavailable. Check PsyBridge device packages.",
 				}.get(status, "Device check unavailable. Update PsyBridge.")
@@ -52,7 +55,9 @@ func check(tree: SceneTree, settings: Dictionary) -> String:
 				"serial":"Serial port found", "loop":"Serial loopback ready"}[settings.driver]
 			if settings.record:
 				detail += (" · " if detail else "") + "OBS ready"
-			return "PsyBridge connected · " + detail
+				if settings.get("automatic", false) and DisplayServer.get_name() != "headless" and OS.get_name() == "Windows":
+					detail += " · Game window found"
+			return ("PsyBridge Desktop · " if settings.has("desktop_output") else "PsyBridge connected · ") + detail
 		await tree.process_frame
 	socket.close()
 	return "Device check timed out." if sent else "PsyBridge unavailable. Check the local service."

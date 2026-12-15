@@ -15,6 +15,16 @@ var _pending := {}
 var _next_ping := 0
 var _ping_sent := 0
 
+static func hello(settings: Dictionary) -> Dictionary:
+	var body := {"token": settings.get("token", OS.get_environment("PSY_TOKEN")),
+		"clock_id": CLOCK, "sdk": "psygodot", "sdk_version": "0.1.0", "driver": settings.get("driver", "mock")}
+	if settings.get("record", false) and OS.get_name() == "Windows" and DisplayServer.get_name() != "headless":
+		body.window = DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+	if settings.has("desktop_output"):
+		body.output = settings.desktop_output
+		body.game = settings.game
+	return body
+
 func connect_lab(tree: SceneTree, context: Dictionary, config: Dictionary, logger) -> void:
 	sid = context.session_id
 	driver = config.get("driver", "mock")
@@ -26,12 +36,12 @@ func connect_lab(tree: SceneTree, context: Dictionary, config: Dictionary, logge
 	await _wait(tree, "connected", 3500)
 	if error:
 		return
-	_send("hello", {"token": config.get("token", OS.get_environment("PSY_TOKEN")), "clock_id": CLOCK, "sdk": "psygodot", "sdk_version": "0.1.0"})
+	_send("hello", hello(config))
 	await _wait(tree, "paired", 3500)
 	if error:
 		return
 	_send("session.open", {"driver": driver, "record": config.get("record", false), "catalog": context.metadata.get("event_catalog")})
-	await _wait(tree, "active", 30000 if driver == "lsl" else 12000)
+	await _wait(tree, "active", 40000 if driver == "lsl" else 22000)
 	if not error:
 		ping()
 

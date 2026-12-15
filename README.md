@@ -73,7 +73,7 @@ A colored bar and a tone accompany each pulse. Select **Open session folder** an
 
 ## Automatic desktop pairing
 
-The optional `addons/psygodot/managed_bridge.gd` starts a private local PsyBridge process. Install PsyBridge into the Python environment passed to `start(tree, python, output, driver, video, serial_port)`. Await the result. On an empty error string, use the launcher's `port` and `token` fields in your equipment settings. Keep the object alive, then call `stop()` after ending the session or on shutdown. Never print or persist the key. For an external service, use its configured port and key instead.
+Study Tools first looks for a running PsyBridge Desktop on Windows. It reads the ephemeral endpoint from the user profile and keeps recordings under the game’s output folder. Closing the game leaves Desktop running. Use a separate visible game window for automatic OBS targeting. Without Desktop, `addons/psygodot/managed_bridge.gd` starts a private local PsyBridge process. Install PsyBridge into the Python environment passed to `start(tree, python, output, driver, video, serial_port)`. Await the result. On an empty error string, use the launcher's `port` and `token` fields in your equipment settings. Keep the object alive, then call `stop()` after ending the session or on shutdown. Never print or persist the key. For an external service, use its configured port and key instead.
 
 ## Send markers from your task
 

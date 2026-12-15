@@ -32,8 +32,14 @@ func start_error() -> String:
 		"unsupported_capability", "device_open_failed":
 			if equipment.get("record", false):
 				return "Check OBS and its WebSocket or select Behavior only."
+		"busy":
+			return "Another game is using PsyBridge."
 		"obs_busy":
-			return "OBS is already recording. Stop it before retrying."
+			return "Finish active OBS outputs and exit Studio Mode."
+		"window_missing":
+			return "Keep one game window visible and recheck."
+		"obs_audio":
+			return "Mute desktop and microphone audio in OBS."
 	return "Could not start · " + (capture_error if capture_error else "Check the output folder")
 
 func start_study(config: Dictionary, settings: Dictionary) -> bool:
