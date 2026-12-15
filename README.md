@@ -111,7 +111,9 @@ When the queue fills, the recorder drops samples first to reserve space for task
 
 ## Files and validation
 
-Each session writes `<stem>_raw_events.jsonl` and `<stem>_session_manifest.json` under `user://psygodot/<session_id>`. Set `output_dir` to choose another writable directory. Participant labels default to `anonymous`. Use a study pseudonym if needed.
+Each session writes `<stem>_raw_events.jsonl` and `<stem>_session_manifest.json` under `user://psygodot/<session_id>`. Set `output_dir` to choose another writable directory. Participant labels default to `anonymous`. Use only a pseudonymous Sub ID. New folder and movie stems include the code, game, local time and random suffix. See [session filenames](https://github.com/psygames-lab/psyspec#session-filenames). Update PsyBridge before using LSL.
+
+Listen for `degraded(reason)` or display `capture_warning` during play. The first lost event, sample or file write failure raises a warning without stopping gameplay. Review the final manifest and transport before accepting a run. Shutdown, interruption and cancellation mark the run incomplete.
 
 ```powershell
 python analysis/validate_events.py path/to/raw_events.jsonl --manifest path/to/session_manifest.json

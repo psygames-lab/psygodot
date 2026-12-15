@@ -28,7 +28,8 @@ func run() -> void:
 	seed(12345)
 	var expected := randi()
 	seed(12345)
-	var first: Dictionary = runtime.start_session({"game_name": "capture_test", "output_dir": "user://capture_tests"})
+	var first: Dictionary = runtime.start_session({"game_name": "capture_test", "participant_label": "S01 / 组", "output_dir": "user://capture_tests"})
+	check(first.session_id.begins_with("gd_sub-S01-组_capture_test_"), "safe, readable session name")
 	check(randi() == expected, "session creation must not change game RNG")
 	check(not runtime.is_processing_input(), "raw input defaults off")
 	var payload := {"nested": {"values": [1, 2]}}
@@ -63,6 +64,12 @@ func run() -> void:
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(first["manifest_path"]))
 	check(manifest["recording"]["complete"], "first manifest closed complete")
 	check(int(manifest["recording"]["written_events"]) == rows.size(), "per-session written count")
+	var closed = JSON.parse_string(FileAccess.get_file_as_string(second.manifest_path))
+	var history = preload("res://addons/psygodot/study_history.gd")
+	check(not history.complete_log(closed, second.raw_events_path), "shutdown is incomplete")
+	closed.recording.erase("end_reason")
+	closed.recording.complete = true
+	check(not history.complete_log(closed, second.raw_events_path), "legacy shutdown is incomplete")
 	rows = read_rows(second["raw_events_path"])
 	check(rows.size() == 1002, "second session independent event count")
 	for index in range(1, rows.size() - 1):
@@ -87,12 +94,17 @@ func run() -> void:
 	# Without yielding/pumping, force a known producer queue saturation.
 	runtime = Runtime.new()
 	root.add_child(runtime)
+	var warnings := []
+	runtime.degraded.connect(func(reason): warnings.append(reason))
 	var overflow: Dictionary = runtime.start_session({"output_dir": "user://capture_tests", "queue_capacity": 8, "sample_reserve": 2})
 	for index in range(10):
 		runtime.log_event("frame", "sample", {"index": index})
 	check(not runtime.log_event("game", "important", {}).is_empty(), "sample reserve leaves room for a discrete event")
 	for index in range(10):
 		runtime.log_event("game", "burst", {})
+	await process_frame
+	await process_frame
+	check(warnings == ["dropped_data"] and runtime.session_active, "report the first loss during play")
 	runtime.shutdown()
 	stats = runtime.get_statistics()
 	check(not stats["complete"] and stats["dropped_samples"] > 0 and stats["dropped_events"] > 0, "overflow must be visible")

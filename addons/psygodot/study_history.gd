@@ -1,5 +1,7 @@
 extends RefCounted
 
+const INCOMPLETE := preload("res://addons/psygodot/session_manager.gd").INCOMPLETE_REASONS
+
 static func local_start(info: Dictionary) -> String:
 	var utc := Time.get_unix_time_from_datetime_string(info.wall_time_iso)
 	var bias := int(info.metadata.get("local_offset_minutes", Time.get_time_zone_from_system().bias))
@@ -54,6 +56,27 @@ static func write(manifest: String) -> String:
 	file.close()
 	return path
 
+static func complete_log(info: Dictionary, raw: String) -> bool:
+	var recording: Dictionary = info.get("recording", {})
+	if not recording.get("complete", false) or recording.get("status") != "closed" or info.get("transport", {}).get("status", "closed") != "closed":
+		return false
+	if recording.has("end_reason"):
+		return recording.end_reason not in INCOMPLETE
+	# Older manifests only store the exit reason in the last event.
+	var file := FileAccess.open(raw, FileAccess.READ)
+	if not file:
+		return false
+	file.seek(maxi(0, file.get_length() - 4096))
+	if file.get_position() > 0:
+		file.get_line()
+	var last := ""
+	while file.get_position() < file.get_length():
+		var line := file.get_line()
+		if not line.is_empty():
+			last = line
+	var row = JSON.parse_string(last)
+	return row is Dictionary and row.get("event_tag") == "session_end" and row.get("payload", {}).get("reason") not in INCOMPLETE
+
 static func sessions(output_folder: String, game_name: String) -> Array:
 	var items := []
 	if DirAccess.dir_exists_absolute(output_folder):
@@ -79,9 +102,10 @@ static func sessions(output_folder: String, game_name: String) -> Array:
 				mode += " + OBS"
 				bridge_dir = output_folder.path_join("bridge").path_join(id)
 			var recording: Dictionary = info.get("recording", {})
-			var complete: bool = recording.get("complete", false) and info.get("transport", {}).get("status", "closed") == "closed"
+			var complete := complete_log(info, raw)
 			var summary := "%d records   ·   %s" % [recording.get("written_events", 0), video_status(info, output_folder)]
 			if not complete:
 				summary = "Incomplete   ·   " + summary
-			items.append({"label": label + "   ·   " + mode, "path": raw, "summary": summary, "video_folder": bridge_dir})
+			items.append({"start": info.wall_time_iso, "label": label + "   ·   " + mode, "path": raw, "summary": summary, "video_folder": bridge_dir})
+	items.sort_custom(func(a, b): return a.start > b.start)
 	return items

@@ -22,6 +22,7 @@ var _session_dropped := 0
 var _session_dropped_samples := 0
 var _written := 0
 var _write_error := OK
+var _failed_session := ""
 var _opened_session := ""
 var _closed_session := ""
 var _open_ok := false
@@ -82,9 +83,19 @@ func audit(stream: String, row: Dictionary) -> void:
 		return
 	_pending.append({"kind": "audit", "stream": stream, "row": row.duplicate(true)})
 
-func close(transport: Dictionary = {}) -> void:
+func health_error(sid: String) -> String:
+	if _session_dropped or _session_dropped_samples:
+		return "dropped_data"
+	if _mutex.try_lock():
+		var failed := _failed_session == sid
+		_mutex.unlock()
+		if failed:
+			return "write_failed"
+	return ""
+
+func close(transport: Dictionary = {}, reason := "completed") -> void:
 	_pending.append({"kind": "close", "transport": transport.duplicate(true), "counts": {
-		"accepted_events": _session_accepted,
+		"end_reason": reason, "accepted_events": _session_accepted,
 		"dropped_events": _session_dropped,
 		"dropped_samples": _session_dropped_samples
 	}})
@@ -223,7 +234,7 @@ func _close_file(counts: Dictionary) -> void:
 	_file = null
 	counts["written_events"] = _session_written
 	counts["write_error"] = _session_error
-	counts["complete"] = counts["accepted_events"] == _session_written and counts["dropped_events"] == 0 and counts["dropped_samples"] == 0 and _session_error == OK
+	counts["complete"] = counts.end_reason not in preload("res://addons/psygodot/session_manager.gd").INCOMPLETE_REASONS and counts["accepted_events"] == _session_written and counts["dropped_events"] == 0 and counts["dropped_samples"] == 0 and _session_error == OK
 	counts["status"] = "closed"
 	_manifest["recording"] = counts
 	_write_manifest()
@@ -246,4 +257,5 @@ func _note_error(error: Error) -> void:
 	_session_error = error
 	_mutex.lock()
 	_write_error = error
+	_failed_session = _manifest.session_id
 	_mutex.unlock()

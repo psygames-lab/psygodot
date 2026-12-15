@@ -24,6 +24,8 @@ var _actions: Array = []
 var _writer_error := OK
 var _shutdown := false
 signal interrupted(reason: String)
+signal degraded(reason: String)
+var capture_warning := ""
 var bridge
 var capture_error := ""
 var _pulse: CanvasLayer
@@ -134,6 +136,7 @@ func start_session(config: Dictionary) -> Dictionary:
 		capture_error = "wrong_game"
 	if capture_error:
 		return {}
+	capture_warning = ""
 	clock.start_session()
 	var context: Dictionary = session_manager.start_session(config, clock.session_start_usec)
 	_block = 0
@@ -195,7 +198,7 @@ func _close_events(reason: String) -> void:
 	_finish_task()
 	_append_event("session", "session_end", {"reason": reason})
 	session_active = false
-	logger.close(bridge.summary() if bridge != null else {})
+	logger.close(bridge.summary() if bridge != null else {}, reason)
 	bridge = null
 	if _pulse:
 		_pulse.queue_free()
@@ -289,6 +292,10 @@ func unregister_frame_sampler() -> void:
 
 func _process(_delta: float) -> void:
 	logger.pump()
+	if session_active and not _finishing and capture_warning.is_empty():
+		capture_warning = logger.health_error(get_session_file_stem())
+		if capture_warning:
+			degraded.emit(capture_warning)
 	if bridge != null and bridge.phase == "active" and not _finishing:
 		bridge.poll()
 		if bridge.error:
